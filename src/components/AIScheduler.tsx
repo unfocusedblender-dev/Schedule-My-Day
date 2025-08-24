@@ -16,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Wand2, CheckCircle } from 'lucide-react';
-import { useState, useTransition } from "react";
+import { Loader2, Wand2, CheckCircle, WifiOff } from 'lucide-react';
+import { useState, useTransition, useEffect } from "react";
 import { suggestOptimalTime, SuggestOptimalTimeOutput } from "@/ai/flows/suggest-optimal-time";
 import type { Task } from "@/types/task";
 import { format } from "date-fns";
@@ -36,6 +36,25 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
   const [isPending, startTransition] = useTransition();
   const [suggestion, setSuggestion] = useState<SuggestOptimalTimeOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    if (typeof window !== 'undefined') {
+      setIsOnline(navigator.onLine);
+      window.addEventListener('online', handleOnline);
+      window.addEventListener('offline', handleOffline);
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      }
+    };
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -84,6 +103,15 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
         <CardDescription>Let AI find the perfect slot for your new task.</CardDescription>
       </CardHeader>
       <CardContent>
+        {!isOnline && (
+            <Alert variant="destructive" className="mb-4">
+              <WifiOff className="h-4 w-4" />
+              <AlertTitle>You are offline</AlertTitle>
+              <AlertDescription>
+                The AI Time Weaver requires an internet connection to work.
+              </AlertDescription>
+            </Alert>
+        )}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -112,7 +140,7 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={isPending}>
+            <Button type="submit" className="w-full" disabled={isPending || !isOnline}>
               {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
               Suggest Time
             </Button>
