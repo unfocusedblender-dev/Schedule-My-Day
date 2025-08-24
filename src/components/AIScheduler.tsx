@@ -20,6 +20,7 @@ import { Loader2, Wand2, CheckCircle } from 'lucide-react';
 import { useState, useTransition } from "react";
 import { suggestOptimalTime, SuggestOptimalTimeOutput } from "@/ai/flows/suggest-optimal-time";
 import type { Task } from "@/types/task";
+import { format } from "date-fns";
 
 const formSchema = z.object({
   taskDescription: z.string().min(3, "Description must be at least 3 characters.").max(100, "Description is too long."),
@@ -48,7 +49,7 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
     startTransition(async () => {
       setError(null);
       setSuggestion(null);
-      const pastSchedule = JSON.stringify(tasks.map(({id, ...rest}) => rest));
+      const pastSchedule = JSON.stringify(tasks.map(({id, completed, ...rest}) => ({...rest, date: format(new Date(rest.date), 'yyyy-MM-dd')})));
       try {
         const result = await suggestOptimalTime({ ...values, pastSchedule });
         if (result) {
@@ -66,7 +67,7 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
     if (!suggestion) return;
     onSuggestionAccepted({
       description: form.getValues('taskDescription'),
-      time: suggestion.suggestedTime,
+      time: suggestion.suggestedTime, // This is an ISO string
       durationMinutes: form.getValues('durationMinutes'),
     });
     setSuggestion(null);
@@ -124,7 +125,7 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
             <AlertTitle>Suggestion Found!</AlertTitle>
             <AlertDescription className="space-y-2">
               <p className="my-2">{suggestion.reasoning}</p>
-              <p>Suggested time: <strong>{new Date(suggestion.suggestedTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong></p>
+              <p>Suggested time: <strong>{new Date(suggestion.suggestedTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</strong></p>
               <p className="text-sm">Confidence: {Math.round(suggestion.confidenceLevel * 100)}%</p>
             </AlertDescription>
             <Button onClick={handleAcceptSuggestion} className="mt-4 w-full bg-accent hover:bg-accent/90 text-accent-foreground">

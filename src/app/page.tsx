@@ -149,7 +149,7 @@ export default function Home() {
           )}
 
           <div className="flex justify-center">
-            <div className="w-full max-w-4xl">
+            <div className="w-full max-w-7xl">
               {activeView === "schedule" && (
                 <div className="max-w-md mx-auto">
                   <TaskForm onAddTask={handleAddTask} suggestedTask={suggestedTask} />

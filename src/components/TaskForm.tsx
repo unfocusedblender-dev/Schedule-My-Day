@@ -25,9 +25,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import type { Task } from "@/types/task";
 import { useEffect } from "react";
 import { PlusCircle } from "lucide-react";
+import { format } from "date-fns";
 
 const formSchema = z.object({
   description: z.string().min(3, "Description must be at least 3 characters.").max(100, "Description is too long."),
+  date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date format (YYYY-MM-DD)." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)."),
   priority: z.enum(["low", "medium", "high"]),
   durationMinutes: z.coerce.number().int().positive("Duration must be a positive number.").min(5, "Duration must be at least 5 minutes."),
@@ -43,6 +45,7 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       description: "",
+      date: format(new Date(), 'yyyy-MM-dd'),
       time: "",
       priority: "medium",
       durationMinutes: 30,
@@ -52,7 +55,11 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
   useEffect(() => {
     if (suggestedTask) {
       if (suggestedTask.description) form.setValue('description', suggestedTask.description);
-      if (suggestedTask.time) form.setValue('time', suggestedTask.time.split('T')[1].substring(0, 5));
+      if (suggestedTask.time) {
+        const suggestedDateTime = new Date(suggestedTask.time);
+        form.setValue('date', format(suggestedDateTime, 'yyyy-MM-dd'));
+        form.setValue('time', format(suggestedDateTime, 'HH:mm'));
+      }
       if (suggestedTask.priority) form.setValue('priority', suggestedTask.priority);
       if (suggestedTask.durationMinutes) form.setValue('durationMinutes', suggestedTask.durationMinutes);
     }
@@ -60,7 +67,13 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     onAddTask(values);
-    form.reset({ description: "", time: "", priority: "medium", durationMinutes: 30 });
+    form.reset({ 
+        description: "", 
+        date: format(new Date(), 'yyyy-MM-dd'), 
+        time: "", 
+        priority: "medium", 
+        durationMinutes: 30 
+    });
   }
 
   return (
@@ -86,6 +99,19 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
               )}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="time"
@@ -99,6 +125,8 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
                   </FormItem>
                 )}
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="priority"
@@ -121,20 +149,20 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="durationMinutes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Duration (in minutes)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-             <FormField
-              control={form.control}
-              name="durationMinutes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Duration (in minutes)</FormLabel>
-                  <FormControl>
-                    <Input type="number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <Button type="submit" className="w-full">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Task

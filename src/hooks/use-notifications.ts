@@ -32,12 +32,13 @@ export function useNotifications() {
   }, []);
 
   const scheduleNotification = useCallback((task: Task) => {
-    if (permission !== 'granted' || !task.time || task.completed) return;
+    if (permission !== 'granted' || !task.time || !task.date || task.completed) return;
 
     const [hours, minutes] = task.time.split(':').map(Number);
-    const now = new Date();
-    const notificationTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0);
+    const notificationTime = new Date(task.date);
+    notificationTime.setHours(hours, minutes, 0, 0);
 
+    const now = new Date();
     if (notificationTime <= now) return; 
 
     const timeoutId = setTimeout(() => {
