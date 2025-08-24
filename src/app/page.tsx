@@ -9,18 +9,29 @@ import { useNotifications } from "@/hooks/use-notifications";
 import type { Task } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BellRing, CalendarDays, List } from "lucide-react";
+import { BellRing, CalendarDays, List, PlusCircle, Wand2 } from "lucide-react";
 import { CalendarView } from "@/components/CalendarView";
 import { TaskList } from "@/components/TaskList";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 
-type View = 'list' | 'calendar';
+type View = "schedule" | "calendar" | "ai-weaver";
 
 export default function Home() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("tasks", []);
   const [suggestedTask, setSuggestedTask] = useState<Partial<Task> | null>(null);
   const { requestPermission, permission, scheduleAllNotifications, cancelNotification } = useNotifications();
   const [isClient, setIsClient] = useState(false);
-  const [view, setView] = useState<View>('calendar');
+  const [activeView, setActiveView] = useState<View>("calendar");
 
   useEffect(() => {
     setIsClient(true);
@@ -40,6 +51,7 @@ export default function Home() {
     };
     setTasks([...tasks, newTask]);
     setSuggestedTask(null); // Clear suggestion after adding a task
+    setActiveView("calendar"); // Switch to calendar view after adding a task
   };
 
   const handleToggleComplete = (id: string) => {
@@ -64,6 +76,7 @@ export default function Home() {
   
   const handleSuggestionAccepted = (suggestion: Partial<Task>) => {
     setSuggestedTask(suggestion);
+    setActiveView("schedule");
   };
 
   if (!isClient) {
@@ -71,51 +84,92 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-grow container mx-auto p-4 md:px-6">
-        {permission === 'default' && (
-          <Alert className="mb-6">
-            <BellRing className="h-4 w-4" />
-            <AlertTitle>Enable Notifications</AlertTitle>
-            <AlertDescription className="flex justify-between items-center">
-              Get timely reminders for your tasks.
-              <Button onClick={requestPermission} variant="outline" size="sm">Enable Notifications</Button>
-            </AlertDescription>
-          </Alert>
-        )}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          <div className="lg:col-span-2 flex flex-col gap-8">
-            <TaskForm onAddTask={handleAddTask} suggestedTask={suggestedTask} />
-            <AIScheduler tasks={tasks} onSuggestionAccepted={handleSuggestionAccepted} />
-          </div>
-          <div className="lg:col-span-3">
-             <div className="flex justify-end mb-4">
-                <Button variant={view === 'calendar' ? 'default' : 'outline'} onClick={() => setView('calendar')} size="sm" className="mr-2">
-                    <CalendarDays className="mr-2 h-4 w-4"/>
-                    Calendar
-                </Button>
-                 <Button variant={view === 'list' ? 'default' : 'outline'} onClick={() => setView('list')} size="sm">
-                    <List className="mr-2 h-4 w-4"/>
-                    List
-                </Button>
+    <SidebarProvider>
+      <Sidebar side="left" collapsible="icon">
+        <SidebarHeader>
+          <Header />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setActiveView("schedule")}
+                isActive={activeView === "schedule"}
+                tooltip="Schedule Task"
+              >
+                <PlusCircle />
+                <span>Schedule Task</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setActiveView("calendar")}
+                isActive={activeView === "calendar"}
+                tooltip="Calendar"
+              >
+                <CalendarDays />
+                <span>Calendar</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setActiveView("ai-weaver")}
+                isActive={activeView === "ai-weaver"}
+                tooltip="AI Time Weaver"
+              >
+                <Wand2 />
+                <span>AI Time Weaver</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <main className="flex-grow container mx-auto p-4 md:px-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="md:hidden">
+              <SidebarTrigger />
             </div>
-
-            {view === 'calendar' ? (
-                <CalendarView tasks={tasks} onDelete={handleDeleteTask} onToggleComplete={handleToggleComplete} />
-            ) : (
-                <TaskList
-                tasks={tasks}
-                onToggleComplete={handleToggleComplete}
-                onDelete={handleDeleteTask}
-                />
-            )}
+            <h2 className="text-2xl font-bold">
+              {activeView === 'schedule' && 'Schedule a New Task'}
+              {activeView === 'calendar' && 'Weekly Calendar'}
+              {activeView === 'ai-weaver' && 'AI Time Weaver'}
+            </h2>
           </div>
-        </div>
-      </main>
-      <footer className="text-center p-4 text-muted-foreground text-sm">
-        <p>Crafted with care by Day Weaver.</p>
-      </footer>
-    </div>
+          
+          {permission === 'default' && (
+            <Alert className="mb-6">
+              <BellRing className="h-4 w-4" />
+              <AlertTitle>Enable Notifications</AlertTitle>
+              <AlertDescription className="flex justify-between items-center">
+                Get timely reminders for your tasks.
+                <Button onClick={requestPermission} variant="outline" size="sm">Enable Notifications</Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex justify-center">
+            <div className="w-full max-w-4xl">
+              {activeView === "schedule" && (
+                <div className="max-w-md mx-auto">
+                  <TaskForm onAddTask={handleAddTask} suggestedTask={suggestedTask} />
+                </div>
+              )}
+              {activeView === "calendar" && (
+                <CalendarView tasks={tasks} onDelete={handleDeleteTask} onToggleComplete={handleToggleComplete} />
+              )}
+              {activeView === "ai-weaver" && (
+                <div className="max-w-md mx-auto">
+                  <AIScheduler tasks={tasks} onSuggestionAccepted={handleSuggestionAccepted} />
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+        <footer className="text-center p-4 text-muted-foreground text-sm">
+          <p>Crafted with care by Day Weaver.</p>
+        </footer>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
