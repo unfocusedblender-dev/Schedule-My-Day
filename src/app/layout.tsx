@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Day Weaver",
   description: "Plan your day and get notifications for your schedule.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -22,6 +23,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <meta name="theme-color" content="#f0f9ff" />
       </head>
       <body className={cn("font-body antialiased", "min-h-screen bg-background font-sans")}>
         {children}
