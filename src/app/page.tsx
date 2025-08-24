@@ -9,9 +9,8 @@ import { useNotifications } from "@/hooks/use-notifications";
 import type { Task, ClassSchedule } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BellRing, CalendarDays, List, PlusCircle, Wand2, School } from "lucide-react";
+import { BellRing, CalendarDays, PlusCircle, Wand2, School } from "lucide-react";
 import { CalendarView } from "@/components/CalendarView";
-import { TaskList } from "@/components/TaskList";
 import { ClassScheduler } from "@/components/ClassScheduler";
 import {
   Sidebar,
@@ -170,7 +169,7 @@ export default function Home() {
           )}
 
           <div className="flex justify-center">
-            <div className="w-full max-w-7xl">
+            <div className="w-full">
               {activeView === "schedule" && (
                 <div className="max-w-md mx-auto">
                   <TaskForm onAddTask={handleAddTask} suggestedTask={suggestedTask} />
