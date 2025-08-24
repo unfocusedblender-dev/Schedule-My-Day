@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import type { Task, ClassSchedule, Class } from '@/types/task';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,13 @@ const priorityStyles = {
 };
 const classStyle = 'bg-blue-200 border-blue-400 text-blue-800';
 
+const timeSlots = Array.from({ length: 17 }, (_, i) => {
+    const hour = i + 6;
+    return `${String(hour).padStart(2, '0')}:00`;
+}); // 6am to 10pm
+
+const TOTAL_HOURS = 17; // 6am to 11pm (23:00)
+const HOUR_WIDTH_PX = 128; // width for one hour
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule, onDelete, onToggleComplete }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -34,8 +41,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule
     const week = Array.from({ length: 7 }).map((_, i) => addDays(start, i));
     setWeekDates(week);
   }, [currentDate]);
-
-  const timeSlots = Array.from({ length: 17 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`); // 6am to 10pm
 
   const getTasksForDay = (day: Date) => {
     return tasks.filter(task => {
@@ -50,106 +55,119 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule
     return classSchedule[dayName] || [];
   }
 
-  const getTaskPositionAndHeight = (task: Task) => {
-    const [hours, minutes] = task.time.split(':').map(Number);
-    const top = (hours - 6) * 64 + (minutes / 60) * 64;
-    const height = (task.durationMinutes / 60) * 64;
-    return { top: `${top}px`, height: `${height}px` };
+  const getEventPositionAndWidth = (startTime: string, durationMinutes: number) => {
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const startTotalMinutes = (hours - 6) * 60 + minutes;
+    const left = (startTotalMinutes / 60) * HOUR_WIDTH_PX;
+    const width = (durationMinutes / 60) * HOUR_WIDTH_PX;
+    return { left: `${left}px`, width: `${width}px` };
+  }
+
+  const getTaskPositionAndWidth = (task: Task) => {
+    return getEventPositionAndWidth(task.time, task.durationMinutes);
   };
   
-  const getClassPositionAndHeight = (cls: Class) => {
-    const [startHours, startMinutes] = cls.startTime.split(':').map(Number);
-    const top = (startHours - 6) * 64 + (startMinutes / 60) * 64;
-    
+  const getClassPositionAndWidth = (cls: Class) => {
     const startTime = parse(cls.startTime, 'HH:mm', new Date());
     const endTime = parse(cls.endTime, 'HH:mm', new Date());
     const durationMinutes = differenceInMinutes(endTime, startTime);
-    const height = (durationMinutes / 60) * 64;
-
-    return { top: `${top}px`, height: `${height}px` };
+    return getEventPositionAndWidth(cls.startTime, durationMinutes);
   };
 
   return (
-    <Card className="shadow-lg border-border/50 h-full p-0 md:p-4">
-      <ScrollArea className="h-full w-full">
-        <div className="grid grid-cols-[auto_1fr] min-w-[800px]">
-          {/* Time column */}
-          <div className="flex flex-col sticky left-0 bg-card z-10">
-            <div className="h-12 border-b"></div> {/* Empty cell for header */}
-            {timeSlots.map(time => (
-              <div key={time} className="h-16 flex items-start justify-end pr-2 pt-1 text-sm text-muted-foreground">
-                {new Date(`1970-01-01T${time}`).toLocaleTimeString([], { hour: 'numeric', hour12: true })}
-              </div>
-            ))}
-          </div>
-
-          {/* Calendar grid */}
-          <div className="grid grid-cols-7">
-            {/* Header */}
-              {weekDates.map(date => (
-                <div key={date.toISOString()} className="text-center border-b p-2">
-                  <div className="text-sm font-medium">{format(date, 'EEE')}</div>
-                  <div className="text-xs text-muted-foreground">{format(date, 'M/d')}</div>
+    <Card className="shadow-lg border-border/50 h-full flex flex-col">
+        <ScrollArea className="flex-grow w-full">
+            <div className="flex" style={{ width: `${HOUR_WIDTH_PX * TOTAL_HOURS + 100}px` }}>
+                {/* Day Column */}
+                <div className="w-24 sticky left-0 bg-card z-20 border-r">
+                    <div className="h-10 border-b"></div> {/* Empty corner */}
+                    {weekDates.map(date => (
+                        <div key={date.toISOString()} className="h-28 border-b flex flex-col items-center justify-center p-1">
+                            <div className="text-lg font-medium">{format(date, 'EEE')}</div>
+                            <div className="text-md text-muted-foreground">{format(date, 'd')}</div>
+                        </div>
+                    ))}
                 </div>
-              ))}
-              
-              {/* Grid cells */}
-              {weekDates.map(day => (
-                  <div key={day.toISOString()} className="relative border-r">
-                      {timeSlots.map(time => (
-                          <div key={time} className="h-16 border-b"></div>
-                      ))}
-                      {getTasksForDay(day).map(task => {
-                          const { top, height } = getTaskPositionAndHeight(task);
-                          return (
-                              <div
-                                  key={task.id}
-                                  className={cn(
-                                  'absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs flex flex-col justify-between z-20',
-                                  priorityStyles[task.priority],
-                                  task.completed ? 'opacity-50' : ''
-                                  )}
-                                  style={{ top, height }}
-                              >
-                                  <div>
-                                      <p className="font-bold">{task.description}</p>
-                                      <p>{new Date(`1970-01-01T${task.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
-                                  </div>
-                                  <div className="flex items-center justify-between mt-1">
-                                      <Checkbox
-                                          checked={task.completed}
-                                          onCheckedChange={() => onToggleComplete(task.id)}
-                                          className="h-4 w-4 bg-white"
-                                      />
-                                      <Button variant="ghost" size="icon" onClick={() => onDelete(task.id)} className="h-6 w-6">
-                                          <Trash2 className="h-3 w-3" />
-                                      </Button>
-                                  </div>
 
-                              </div>
-                          )
-                      })}
-                      {getClassesForDay(day).map(cls => {
-                        const {top, height} = getClassPositionAndHeight(cls);
-                        return (
-                          <div
-                            key={cls.id}
-                            className={cn('absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs flex flex-col justify-between z-10', classStyle)}
-                            style={{top, height}}
-                          >
-                            <div>
-                              <p className="font-bold">{cls.name}</p>
-                              <p>{new Date(`1970-01-01T${cls.startTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(`1970-01-01T${cls.endTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                {/* Timeline Grid */}
+                <div className="flex-1">
+                    {/* Time Header */}
+                    <div className="h-10 border-b flex sticky top-0 bg-card z-10">
+                        {timeSlots.map(time => (
+                            <div key={time} style={{ width: `${HOUR_WIDTH_PX}px` }} className="flex-shrink-0 text-center text-sm text-muted-foreground border-r pt-2">
+                                {new Date(`1970-01-01T${time}`).toLocaleTimeString([], { hour: 'numeric', hour12: true })}
                             </div>
-                          </div>
-                        )
-                      })}
-                  </div>
-              ))}
-          </div>
-        </div>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+                        ))}
+                    </div>
+
+                    {/* Day Rows */}
+                    <div className="relative">
+                        {weekDates.map((day, dayIndex) => (
+                             <div key={day.toISOString()} className="relative h-28 border-b flex">
+                                {timeSlots.map(time => (
+                                    <div key={time} style={{ width: `${HOUR_WIDTH_PX}px` }} className="h-full border-r flex-shrink-0"></div>
+                                ))}
+                             </div>
+                        ))}
+
+                        {/* Events */}
+                        {weekDates.map((day, dayIndex) => {
+                            const top = dayIndex * 112; // 112px is h-28
+                            return (
+                                <React.Fragment key={`events-${day.toISOString()}`}>
+                                    {getTasksForDay(day).map((task, taskIndex) => {
+                                        const { left, width } = getTaskPositionAndWidth(task);
+                                        const eventTop = top + 4 + (taskIndex % 3) * 36;
+                                        return (
+                                            <div
+                                                key={task.id}
+                                                className={cn(
+                                                'absolute h-8 p-1 rounded-lg text-xs flex items-center z-20 overflow-hidden',
+                                                priorityStyles[task.priority],
+                                                task.completed ? 'opacity-50' : ''
+                                                )}
+                                                style={{ top: `${eventTop}px`, left, width }}
+                                            >
+                                                <Checkbox
+                                                    checked={task.completed}
+                                                    onCheckedChange={() => onToggleComplete(task.id)}
+                                                    className="h-4 w-4 bg-white/50 mr-2 shrink-0"
+                                                />
+                                                <div className="flex-grow truncate">
+                                                    <p className="font-bold truncate">{task.description}</p>
+                                                    <p className="text-xs">{new Date(`1970-01-01T${task.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                                                </div>
+                                                <Button variant="ghost" size="icon" onClick={() => onDelete(task.id)} className="h-6 w-6 ml-1 shrink-0">
+                                                    <Trash2 className="h-3 w-3" />
+                                                </Button>
+                                            </div>
+                                        )
+                                    })}
+                                    {getClassesForDay(day).map((cls, classIndex) => {
+                                        const { left, width } = getClassPositionAndWidth(cls);
+                                         const eventTop = top + 4 + (classIndex % 3) * 36; // Simple stacking
+                                        return (
+                                        <div
+                                            key={cls.id}
+                                            className={cn('absolute h-8 p-1 rounded-lg text-xs flex items-center z-10 overflow-hidden', classStyle)}
+                                            style={{ top: `${eventTop}px`, left, width }}
+                                        >
+                                            <div className="truncate">
+                                                <p className="font-bold">{cls.name}</p>
+                                                <p>{new Date(`1970-01-01T${cls.startTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(`1970-01-01T${cls.endTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                                            </div>
+                                        </div>
+                                        )
+                                    })}
+                                </React.Fragment>
+                            )
+                        })}
+
+                    </div>
+                </div>
+            </div>
+            <ScrollBar orientation="horizontal" />
+        </ScrollArea>
     </Card>
   );
 };
