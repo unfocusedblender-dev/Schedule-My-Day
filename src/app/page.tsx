@@ -9,9 +9,10 @@ import { useNotifications } from "@/hooks/use-notifications";
 import type { Task, ClassSchedule } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BellRing, CalendarDays, PlusCircle, Wand2, School } from "lucide-react";
+import { BellRing, CalendarDays, PlusCircle, Wand2, School, Code2 } from "lucide-react";
 import { CalendarView } from "@/components/CalendarView";
 import { ClassScheduler } from "@/components/ClassScheduler";
+import { DeveloperInfo } from "@/components/DeveloperInfo";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +25,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
-type View = "schedule" | "calendar" | "ai-weaver" | "class-schedule";
+type View = "schedule" | "calendar" | "ai-weaver" | "class-schedule" | "developer";
 
 export default function Home() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("tasks", []);
@@ -149,6 +150,16 @@ export default function Home() {
                 <span>Class Schedule</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setActiveView("developer")}
+                isActive={activeView === "developer"}
+                tooltip="Developer"
+              >
+                <Code2 />
+                <span>Developer</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -163,6 +174,7 @@ export default function Home() {
               {activeView === 'calendar' && 'Weekly Calendar'}
               {activeView === 'ai-weaver' && 'AI Time Weaver'}
               {activeView === 'class-schedule' && 'Weekly Class Schedule'}
+              {activeView === 'developer' && 'Developer Information'}
             </h2>
           </div>
           
@@ -194,6 +206,11 @@ export default function Home() {
               )}
               {activeView === "class-schedule" && (
                 <ClassScheduler schedule={classSchedule} setSchedule={setClassSchedule} />
+              )}
+              {activeView === "developer" && (
+                <div className="max-w-lg mx-auto">
+                    <DeveloperInfo />
+                </div>
               )}
             </div>
           </div>
