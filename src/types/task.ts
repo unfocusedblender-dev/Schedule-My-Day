@@ -4,4 +4,5 @@ export interface Task {
   time: string; // "HH:mm" format
   priority: 'low' | 'medium' | 'high';
   completed: boolean;
+  durationMinutes: number;
 }

@@ -30,6 +30,7 @@ const formSchema = z.object({
   description: z.string().min(3, "Description must be at least 3 characters.").max(100, "Description is too long."),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)."),
   priority: z.enum(["low", "medium", "high"]),
+  durationMinutes: z.coerce.number().int().positive("Duration must be a positive number.").min(5, "Duration must be at least 5 minutes."),
 });
 
 type TaskFormProps = {
@@ -44,6 +45,7 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
       description: "",
       time: "",
       priority: "medium",
+      durationMinutes: 30,
     },
   });
 
@@ -52,12 +54,13 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
       if (suggestedTask.description) form.setValue('description', suggestedTask.description);
       if (suggestedTask.time) form.setValue('time', suggestedTask.time.split('T')[1].substring(0, 5));
       if (suggestedTask.priority) form.setValue('priority', suggestedTask.priority);
+      if (suggestedTask.durationMinutes) form.setValue('durationMinutes', suggestedTask.durationMinutes);
     }
   }, [suggestedTask, form]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     onAddTask(values);
-    form.reset({ description: "", time: "", priority: "medium" });
+    form.reset({ description: "", time: "", priority: "medium", durationMinutes: 30 });
   }
 
   return (
@@ -119,6 +122,19 @@ export function TaskForm({ onAddTask, suggestedTask }: TaskFormProps) {
                 )}
               />
             </div>
+             <FormField
+              control={form.control}
+              name="durationMinutes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Duration (in minutes)</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <Button type="submit" className="w-full">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Task

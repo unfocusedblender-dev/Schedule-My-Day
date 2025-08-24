@@ -3,20 +3,24 @@
 import { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { TaskForm } from "@/components/TaskForm";
-import { TaskList } from "@/components/TaskList";
 import { AIScheduler } from "@/components/AIScheduler";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useNotifications } from "@/hooks/use-notifications";
 import type { Task } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BellRing } from "lucide-react";
+import { BellRing, CalendarDays, List } from "lucide-react";
+import { CalendarView } from "@/components/CalendarView";
+import { TaskList } from "@/components/TaskList";
+
+type View = 'list' | 'calendar';
 
 export default function Home() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("tasks", []);
   const [suggestedTask, setSuggestedTask] = useState<Partial<Task> | null>(null);
   const { requestPermission, permission, scheduleAllNotifications, cancelNotification } = useNotifications();
   const [isClient, setIsClient] = useState(false);
+  const [view, setView] = useState<View>('calendar');
 
   useEffect(() => {
     setIsClient(true);
@@ -86,11 +90,26 @@ export default function Home() {
             <AIScheduler tasks={tasks} onSuggestionAccepted={handleSuggestionAccepted} />
           </div>
           <div className="lg:col-span-3">
-            <TaskList
-              tasks={tasks}
-              onToggleComplete={handleToggleComplete}
-              onDelete={handleDeleteTask}
-            />
+             <div className="flex justify-end mb-4">
+                <Button variant={view === 'calendar' ? 'default' : 'outline'} onClick={() => setView('calendar')} size="sm" className="mr-2">
+                    <CalendarDays className="mr-2 h-4 w-4"/>
+                    Calendar
+                </Button>
+                 <Button variant={view === 'list' ? 'default' : 'outline'} onClick={() => setView('list')} size="sm">
+                    <List className="mr-2 h-4 w-4"/>
+                    List
+                </Button>
+            </div>
+
+            {view === 'calendar' ? (
+                <CalendarView tasks={tasks} onDelete={handleDeleteTask} onToggleComplete={handleToggleComplete} />
+            ) : (
+                <TaskList
+                tasks={tasks}
+                onToggleComplete={handleToggleComplete}
+                onDelete={handleDeleteTask}
+                />
+            )}
           </div>
         </div>
       </main>

@@ -67,6 +67,7 @@ export function AIScheduler({ tasks, onSuggestionAccepted }: AISchedulerProps) {
     onSuggestionAccepted({
       description: form.getValues('taskDescription'),
       time: suggestion.suggestedTime,
+      durationMinutes: form.getValues('durationMinutes'),
     });
     setSuggestion(null);
     form.reset();
