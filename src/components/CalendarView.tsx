@@ -20,11 +20,11 @@ type CalendarViewProps = {
 };
 
 const priorityStyles = {
-  low: 'bg-green-600/20 border-green-600 text-green-900 dark:bg-green-500/10 dark:text-green-200 dark:border-green-500',
-  medium: 'bg-yellow-600/20 border-yellow-600 text-yellow-900 dark:bg-yellow-500/10 dark:text-yellow-200 dark:border-yellow-500',
-  high: 'bg-red-600/20 border-red-600 text-red-900 dark:bg-red-500/10 dark:text-red-200 dark:border-red-500',
+  low: 'bg-green-600/20 border-green-600 text-green-900 dark:text-green-200 dark:border-green-500',
+  medium: 'bg-yellow-600/20 border-yellow-600 text-yellow-900 dark:text-yellow-200 dark:border-yellow-500',
+  high: 'bg-red-600/20 border-red-600 text-red-900 dark:text-red-200 dark:border-red-500',
 };
-const classStyle = 'bg-blue-600/20 border-blue-600 text-blue-900 dark:bg-blue-500/10 dark:text-blue-200 dark:border-blue-500';
+const classStyle = 'bg-blue-600/20 border-blue-600 text-blue-900 dark:text-blue-200 dark:border-blue-500';
 
 const timeSlots = Array.from({ length: 18 }, (_, i) => {
     const hour = i + 6; // 6am to 11pm (23:00)
@@ -133,8 +133,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule
                                             )}
                                             style={{ top, height }}
                                         >
-                                            <p className="font-bold truncate">{task.description}</p>
-                                            <p className="text-xs">{new Date(`1970-01-01T${task.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                                            <p className="font-bold truncate text-card-foreground">{task.description}</p>
+                                            <p className="text-xs text-card-foreground/80">{new Date(`1970-01-01T${task.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
                                         </div>
                                     )
                                 })}
@@ -147,8 +147,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule
                                         className={cn('absolute w-[95%] left-[2.5%] p-1 rounded-lg text-xs flex flex-col z-10 overflow-hidden cursor-pointer border', classStyle)}
                                         style={{ top, height }}
                                     >
-                                        <p className="font-bold">{cls.name}</p>
-                                        <p>{new Date(`1970-01-01T${cls.startTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(`1970-01-01T${cls.endTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                                        <p className="font-bold text-card-foreground">{cls.name}</p>
+                                        <p className="text-card-foreground/80">{new Date(`1970-01-01T${cls.startTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(`1970-01-01T${cls.endTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
                                     </div>
                                     )
                                 })}
