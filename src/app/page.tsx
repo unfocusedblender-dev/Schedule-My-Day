@@ -6,12 +6,13 @@ import { TaskForm } from "@/components/TaskForm";
 import { AIScheduler } from "@/components/AIScheduler";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useNotifications } from "@/hooks/use-notifications";
-import type { Task } from "@/types/task";
+import type { Task, ClassSchedule } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BellRing, CalendarDays, List, PlusCircle, Wand2 } from "lucide-react";
+import { BellRing, CalendarDays, List, PlusCircle, Wand2, School } from "lucide-react";
 import { CalendarView } from "@/components/CalendarView";
 import { TaskList } from "@/components/TaskList";
+import { ClassScheduler } from "@/components/ClassScheduler";
 import {
   Sidebar,
   SidebarContent,
@@ -24,10 +25,19 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
-type View = "schedule" | "calendar" | "ai-weaver";
+type View = "schedule" | "calendar" | "ai-weaver" | "class-schedule";
 
 export default function Home() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("tasks", []);
+  const [classSchedule, setClassSchedule] = useLocalStorage<ClassSchedule>("classSchedule", {
+    Sunday: [],
+    Monday: [],
+    Tuesday: [],
+    Wednesday: [],
+    Thursday: [],
+    Friday: [],
+    Saturday: [],
+  });
   const [suggestedTask, setSuggestedTask] = useState<Partial<Task> | null>(null);
   const { requestPermission, permission, scheduleAllNotifications, cancelNotification } = useNotifications();
   const [isClient, setIsClient] = useState(false);
@@ -121,6 +131,16 @@ export default function Home() {
                 <span>AI Time Weaver</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setActiveView("class-schedule")}
+                isActive={activeView === "class-schedule"}
+                tooltip="Class Schedule"
+              >
+                <School />
+                <span>Class Schedule</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -134,6 +154,7 @@ export default function Home() {
               {activeView === 'schedule' && 'Schedule a New Task'}
               {activeView === 'calendar' && 'Weekly Calendar'}
               {activeView === 'ai-weaver' && 'AI Time Weaver'}
+              {activeView === 'class-schedule' && 'Weekly Class Schedule'}
             </h2>
           </div>
           
@@ -156,12 +177,15 @@ export default function Home() {
                 </div>
               )}
               {activeView === "calendar" && (
-                <CalendarView tasks={tasks} onDelete={handleDeleteTask} onToggleComplete={handleToggleComplete} />
+                <CalendarView tasks={tasks} classSchedule={classSchedule} onDelete={handleDeleteTask} onToggleComplete={handleToggleComplete} />
               )}
               {activeView === "ai-weaver" && (
                 <div className="max-w-md mx-auto">
                   <AIScheduler tasks={tasks} onSuggestionAccepted={handleSuggestionAccepted} />
                 </div>
+              )}
+              {activeView === "class-schedule" && (
+                <ClassScheduler schedule={classSchedule} setSchedule={setClassSchedule} />
               )}
             </div>
           </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import type { Task } from '@/types/task';
+import type { Task, ClassSchedule, Class } from '@/types/task';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { addDays, format, startOfWeek, isSameDay } from 'date-fns';
+import { addDays, format, startOfWeek, isSameDay, parse, differenceInMinutes } from 'date-fns';
 import { Checkbox } from './ui/checkbox';
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import { ScrollArea, ScrollBar } from './ui/scroll-area';
 
 type CalendarViewProps = {
   tasks: Task[];
+  classSchedule: ClassSchedule;
   onDelete: (id: string) => void;
   onToggleComplete: (id: string) => void;
 };
@@ -21,8 +22,10 @@ const priorityStyles = {
   medium: 'bg-yellow-200 border-yellow-400 text-yellow-800',
   high: 'bg-red-200 border-red-400 text-red-800',
 };
+const classStyle = 'bg-blue-200 border-blue-400 text-blue-800';
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onDelete, onToggleComplete }) => {
+
+export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, classSchedule, onDelete, onToggleComplete }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [weekDates, setWeekDates] = useState<Date[]>([]);
 
@@ -37,16 +40,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onDelete, onT
   const getTasksForDay = (day: Date) => {
     return tasks.filter(task => {
         if (!task.date) return false;
-        // The task date is in "YYYY-MM-DD" format. We need to parse it without timezone issues.
         const taskDate = new Date(`${task.date}T00:00:00`);
         return isSameDay(taskDate, day);
     });
   };
   
+  const getClassesForDay = (day: Date): Class[] => {
+    const dayName = format(day, 'EEEE') as keyof ClassSchedule;
+    return classSchedule[dayName] || [];
+  }
+
   const getTaskPositionAndHeight = (task: Task) => {
     const [hours, minutes] = task.time.split(':').map(Number);
-    const top = (hours - 6) * 64 + (minutes / 60) * 64; // 64px per hour starting from 6am
+    const top = (hours - 6) * 64 + (minutes / 60) * 64;
     const height = (task.durationMinutes / 60) * 64;
+    return { top: `${top}px`, height: `${height}px` };
+  };
+  
+  const getClassPositionAndHeight = (cls: Class) => {
+    const [startHours, startMinutes] = cls.startTime.split(':').map(Number);
+    const top = (startHours - 6) * 64 + (startMinutes / 60) * 64;
+    
+    const startTime = parse(cls.startTime, 'HH:mm', new Date());
+    const endTime = parse(cls.endTime, 'HH:mm', new Date());
+    const durationMinutes = differenceInMinutes(endTime, startTime);
+    const height = (durationMinutes / 60) * 64;
+
     return { top: `${top}px`, height: `${height}px` };
   };
 
@@ -78,18 +97,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onDelete, onT
               {weekDates.map(day => (
                   <div key={day.toISOString()} className="relative border-r">
                       {timeSlots.map(time => (
-                          <div key={time} className="h-16 border-b">
-                              {/* Render tasks here */}
-                          </div>
+                          <div key={time} className="h-16 border-b"></div>
                       ))}
                       {getTasksForDay(day).map(task => {
                           const { top, height } = getTaskPositionAndHeight(task);
-                          
                           return (
                               <div
                                   key={task.id}
                                   className={cn(
-                                  'absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs flex flex-col justify-between',
+                                  'absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs flex flex-col justify-between z-20',
                                   priorityStyles[task.priority],
                                   task.completed ? 'opacity-50' : ''
                                   )}
@@ -112,6 +128,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onDelete, onT
 
                               </div>
                           )
+                      })}
+                      {getClassesForDay(day).map(cls => {
+                        const {top, height} = getClassPositionAndHeight(cls);
+                        return (
+                          <div
+                            key={cls.id}
+                            className={cn('absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs flex flex-col justify-between z-10', classStyle)}
+                            style={{top, height}}
+                          >
+                            <div>
+                              <p className="font-bold">{cls.name}</p>
+                              <p>{new Date(`1970-01-01T${cls.startTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(`1970-01-01T${cls.endTime}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                            </div>
+                          </div>
+                        )
                       })}
                   </div>
               ))}
