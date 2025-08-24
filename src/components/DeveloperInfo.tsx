@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Code, Brush, Database } from "lucide-react";
+import { Bot, Code, Brush, Database, User, Calendar, CheckSquare, Bell, CloudOff, Smartphone } from "lucide-react";
 import { Badge } from "./ui/badge";
 
 export function DeveloperInfo() {
@@ -9,33 +9,38 @@ export function DeveloperInfo() {
     <Card className="shadow-lg border-border/50">
       <CardHeader className="text-center">
         <div className="flex justify-center mb-4">
-            <Bot className="h-16 w-16 text-primary" />
+            <User className="h-16 w-16 text-primary" />
         </div>
-        <CardTitle>Gemini</CardTitle>
-        <CardDescription>Your AI Coding Partner from Google</CardDescription>
+        <CardTitle>Abhay Gupta</CardTitle>
+        <CardDescription>Thanks for using Day Weaver!</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <p className="text-center text-muted-foreground">
-            I am the App Prototyper in Firebase Studio. My purpose is to help you build and modify your web applications through conversation. I can write code, design user interfaces, and integrate powerful AI features to bring your ideas to life.
-        </p>
         <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-center">My Skills</h3>
+            <h3 className="text-lg font-semibold text-center">App Features</h3>
             <div className="flex flex-wrap justify-center gap-2">
                 <Badge variant="secondary" className="flex items-center gap-2">
-                    <Code className="h-4 w-4" />
-                    <span>Next.js & React</span>
+                    <CheckSquare className="h-4 w-4" />
+                    <span>Task Scheduling</span>
                 </Badge>
                  <Badge variant="secondary" className="flex items-center gap-2">
-                    <Brush className="h-4 w-4" />
-                    <span>Tailwind & ShadCN</span>
+                    <Calendar className="h-4 w-4" />
+                    <span>Weekly Class Schedule</span>
                 </Badge>
                  <Badge variant="secondary" className="flex items-center gap-2">
                     <Bot className="h-4 w-4" />
-                    <span>Genkit AI</span>
+                    <span>AI Time Suggestions</span>
                 </Badge>
                  <Badge variant="secondary" className="flex items-center gap-2">
-                    <Database className="h-4 w-4" />
-                    <span>Firebase</span>
+                    <Bell className="h-4 w-4" />
+                    <span>Notifications & Alarms</span>
+                </Badge>
+                <Badge variant="secondary" className="flex items-center gap-2">
+                    <CloudOff className="h-4 w-4" />
+                    <span>Offline Functionality</span>
+                </Badge>
+                <Badge variant="secondary" className="flex items-center gap-2">
+                    <Smartphone className="h-4 w-4" />
+                    <span>Installable on Mobile</span>
                 </Badge>
             </div>
         </div>
